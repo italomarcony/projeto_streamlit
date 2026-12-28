@@ -118,3 +118,54 @@ def test_secao_exploracao_dados_slider_e_checkbox_tabela_completa():
     assert not at.exception
     assert len(at.dataframe[0].value) == 1000
 
+
+def test_calcular_estatisticas_exemplo_multimodal_e_medidas_amostrais():
+    serie = pd.Series([10, 20, 20, 30, 40, 40, 50])
+    stats = app_module.calcular_estatisticas(serie)
+
+    assert stats["Média"] == pytest.approx(30.0)
+    assert stats["Mediana"] == pytest.approx(30.0)
+    assert stats["Moda"] == "20, 40"
+    assert stats["Mínimo"] == pytest.approx(10.0)
+    assert stats["Máximo"] == pytest.approx(50.0)
+    assert stats["Amplitude"] == pytest.approx(40.0)
+    assert stats["Variância amostral"] == pytest.approx(200.0)
+    assert stats["Desvio padrão amostral"] == pytest.approx(200.0**0.5)
+    assert stats["Primeiro quartil (Q1)"] == pytest.approx(20.0)
+    assert stats["Segundo quartil (Q2)"] == pytest.approx(30.0)
+    assert stats["Terceiro quartil (Q3)"] == pytest.approx(40.0)
+
+
+def test_calcular_estatisticas_trata_amostra_unitaria_sem_moda_e_vazia():
+    unitaria = app_module.calcular_estatisticas(pd.Series([42]))
+    assert unitaria["Média"] == pytest.approx(42.0)
+    assert unitaria["Amplitude"] == pytest.approx(0.0)
+    assert unitaria["Variância amostral"] is None
+    assert unitaria["Desvio padrão amostral"] is None
+    assert unitaria["Moda"] == "42"
+
+    sem_repeticao = app_module.calcular_estatisticas(pd.Series([10, 20, 30]))
+    assert sem_repeticao["Moda"] == "Sem moda"
+
+    vazia = app_module.calcular_estatisticas(pd.Series([], dtype=float))
+    assert vazia["Média"] is None
+    assert vazia["Moda"] == "N/A"
+
+
+def test_secao_estatistica_descritiva_seletor_cartoes_e_tabela():
+    at = AppTest.from_file(APP_PATH, default_timeout=15)
+    at.run()
+
+    at.sidebar.radio[0].set_value("Estatística descritiva").run()
+    assert not at.exception
+    assert len(at.selectbox) == 1
+    assert len(at.metric) == 5
+    assert len(at.dataframe) == 1
+    assert len(at.dataframe[0].value) == 11
+
+    media_matematica = at.metric[0].value
+    at.selectbox[0].set_value("Leitura").run()
+    assert not at.exception
+    assert at.metric[0].value != media_matematica
+
+

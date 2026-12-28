@@ -216,6 +216,118 @@ def renderizar_exploracao_dados(df_filtrado: pd.DataFrame) -> None:
             st.write(f"**{rotulo}** (`{coluna}`): {', '.join(valores)}")
 
 
+def _formatar_numero(valor: float | None) -> str:
+    if valor is None or pd.isna(valor):
+        return "N/A"
+    return f"{valor:.2f}"
+
+
+def _formatar_valor_moda(valor: float) -> str:
+    if float(valor).is_integer():
+        return str(int(valor))
+    return f"{valor:.2f}"
+
+
+def calcular_estatisticas(serie: pd.Series) -> dict[str, float | str | None]:
+    """Calcula as onze medidas descritivas do Painel Estatístico para uma série numérica."""
+    limpa = pd.to_numeric(serie, errors="coerce").dropna()
+    if limpa.empty:
+        return {
+            "Média": None,
+            "Mediana": None,
+            "Moda": "N/A",
+            "Mínimo": None,
+            "Máximo": None,
+            "Amplitude": None,
+            "Variância amostral": None,
+            "Desvio padrão amostral": None,
+            "Primeiro quartil (Q1)": None,
+            "Segundo quartil (Q2)": None,
+            "Terceiro quartil (Q3)": None,
+        }
+
+    contagens = limpa.value_counts()
+    freq_max = int(contagens.iloc[0])
+    if len(limpa) > 1 and freq_max == 1:
+        moda_str = "Sem moda"
+    else:
+        modas = sorted(contagens[contagens == freq_max].index.tolist())
+        moda_str = ", ".join(_formatar_valor_moda(v) for v in modas)
+
+    minimo = float(limpa.min())
+    maximo = float(limpa.max())
+    variancia = float(limpa.var(ddof=1)) if len(limpa) >= 2 else None
+    desvio = float(limpa.std(ddof=1)) if len(limpa) >= 2 else None
+    q1, q2, q3 = np.quantile(limpa.to_numpy(dtype=float), [0.25, 0.50, 0.75])
+
+    return {
+        "Média": float(limpa.mean()),
+        "Mediana": float(limpa.median()),
+        "Moda": moda_str,
+        "Mínimo": minimo,
+        "Máximo": maximo,
+        "Amplitude": maximo - minimo,
+        "Variância amostral": variancia,
+        "Desvio padrão amostral": desvio,
+        "Primeiro quartil (Q1)": float(q1),
+        "Segundo quartil (Q2)": float(q2),
+        "Terceiro quartil (Q3)": float(q3),
+    }
+
+
+def construir_tabela_estatisticas(df: pd.DataFrame) -> pd.DataFrame:
+    """Monta tabela comparativa das onze medidas do Painel Estatístico para as três Disciplinas."""
+    estatisticas_por_disciplina = {
+        rotulo: calcular_estatisticas(df[coluna])
+        for coluna, rotulo in DISCIPLINAS.items()
+    }
+    medidas = list(next(iter(estatisticas_por_disciplina.values())).keys())
+    linhas = []
+    for medida in medidas:
+        linha: dict[str, str] = {"Medida": medida}
+        for rotulo, stats in estatisticas_por_disciplina.items():
+            valor = stats[medida]
+            linha[rotulo] = (
+                valor if isinstance(valor, str) else _formatar_numero(valor)
+            )
+        linhas.append(linha)
+    return pd.DataFrame(linhas)
+
+
+def renderizar_estatistica_descritiva(df_filtrado: pd.DataFrame) -> None:
+    """Renderiza a seção Estatística descritiva com seletor de Disciplina, cartões e tabela."""
+    st.header("Estatística descritiva")
+
+    rotulo_para_coluna = {rotulo: coluna for coluna, rotulo in DISCIPLINAS.items()}
+    disciplina_rotulo = st.selectbox(
+        "Selecione a Disciplina para os indicadores em destaque:",
+        options=list(rotulo_para_coluna.keys()),
+    )
+    coluna_selecionada = rotulo_para_coluna[disciplina_rotulo]
+    stats = calcular_estatisticas(df_filtrado[coluna_selecionada])
+
+    if len(df_filtrado) == 1:
+        st.info(
+            "A Amostra Filtrada contém apenas 1 registro: variância amostral e desvio padrão "
+            "amostral exigem pelo menos 2 observações e são exibidos como N/A."
+        )
+
+    st.subheader(f"Indicadores de {disciplina_rotulo}")
+    col1, col2, col3, col4, col5 = st.columns(5)
+    col1.metric("Média", _formatar_numero(stats["Média"]))
+    col2.metric("Mediana", _formatar_numero(stats["Mediana"]))
+    col3.metric("Desvio padrão", _formatar_numero(stats["Desvio padrão amostral"]))
+    col4.metric("Mínimo", _formatar_numero(stats["Mínimo"]))
+    col5.metric("Máximo", _formatar_numero(stats["Máximo"]))
+
+    st.subheader("Tabela comparativa — Painel Estatístico das três Disciplinas")
+    st.dataframe(
+        construir_tabela_estatisticas(df_filtrado),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+
 def main() -> None:
     st.set_page_config(
         page_title="Sistema de Análise Estatística",
@@ -250,6 +362,10 @@ def main() -> None:
 
     if secao == "Exploração dos dados":
         renderizar_exploracao_dados(df_filtrado)
+        return
+
+    if secao == "Estatística descritiva":
+        renderizar_estatistica_descritiva(df_filtrado)
         return
 
     st.header(secao)
