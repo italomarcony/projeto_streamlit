@@ -169,3 +169,62 @@ def test_secao_estatistica_descritiva_seletor_cartoes_e_tabela():
     assert at.metric[0].value != media_matematica
 
 
+def test_construir_figuras_e_correlacao_pearson():
+    import matplotlib.pyplot as plt
+
+    df = app_module.carregar_dados(DATASET_PATH)
+
+    fig_barras = app_module.construir_grafico_barras_medias(df)
+    assert len(fig_barras.axes) == 1
+    assert len(fig_barras.axes[0].patches) == 3
+    plt.close(fig_barras)
+
+    fig_hist = app_module.construir_histograma(df, "math score", bins=12)
+    assert len(fig_hist.axes[0].patches) == 12
+    plt.close(fig_hist)
+
+    fig_box = app_module.construir_boxplot_individual(df, "reading score")
+    assert len(fig_box.axes) == 1
+    plt.close(fig_box)
+
+    fig_boxes = app_module.construir_boxplots_comparativos(df)
+    assert len(fig_boxes.axes[0].get_xticklabels()) == 3
+    plt.close(fig_boxes)
+
+    fig_disp = app_module.construir_grafico_dispersao(df, "math score", "reading score")
+    assert fig_disp.axes[0].get_xlabel() == "Matemática"
+    assert fig_disp.axes[0].get_ylabel() == "Leitura"
+    plt.close(fig_disp)
+
+    corr = app_module.calcular_matriz_correlacao(df)
+    assert list(corr.columns) == ["Matemática", "Leitura", "Escrita"]
+    assert corr.loc["Leitura", "Escrita"] > corr.loc["Matemática", "Escrita"]
+    assert corr.loc["Matemática", "Matemática"] == pytest.approx(1.0)
+
+    fig_mapa = app_module.construir_mapa_correlacao(corr)
+    # 1 eixo do mapa + 1 eixo da colorbar; 9 textos anotados na matriz 3x3
+    assert len(fig_mapa.axes) == 2
+    assert len(fig_mapa.axes[0].texts) == 9
+    plt.close(fig_mapa)
+
+
+def test_secao_visualizacao_grafica_interacoes_e_sem_erros():
+    at = AppTest.from_file(APP_PATH, default_timeout=20)
+    at.run()
+
+    at.sidebar.radio[0].set_value("Visualização gráfica").run()
+    assert not at.exception
+    assert len(at.slider) == 1
+    assert len(at.selectbox) == 3
+    assert len(at.dataframe) == 1
+
+    # Alterar bins do histograma e disciplinas da dispersão
+    at.slider[0].set_value(20).run()
+    assert not at.exception
+    at.selectbox[1].set_value("Leitura").run()
+    assert not at.exception
+    at.selectbox[2].set_value("Escrita").run()
+    assert not at.exception
+
+
+

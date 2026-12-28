@@ -328,6 +328,243 @@ def renderizar_estatistica_descritiva(df_filtrado: pd.DataFrame) -> None:
     )
 
 
+def _rotulo_para_coluna_disciplina() -> dict[str, str]:
+    return {rotulo: coluna for coluna, rotulo in DISCIPLINAS.items()}
+
+
+def construir_grafico_barras_medias(df: pd.DataFrame) -> plt.Figure:
+    """Constrói gráfico de barras comparando as médias das três Disciplinas."""
+    medias = df[list(DISCIPLINAS.keys())].mean()
+    rotulos = [DISCIPLINAS[col] for col in medias.index]
+    valores = medias.values
+
+    fig, ax = plt.subplots(figsize=(7, 4))
+    cores = ["#2563EB", "#0D9488", "#D97706"]
+    barras = ax.bar(rotulos, valores, color=cores, width=0.55)
+    ax.set_title("Média das notas por Disciplina")
+    ax.set_ylabel("Nota média")
+    ax.set_ylim(0, 105)
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+
+    for barra, valor in zip(barras, valores):
+        ax.text(
+            barra.get_x() + barra.get_width() / 2,
+            valor + 1.5,
+            f"{valor:.2f}",
+            ha="center",
+            va="bottom",
+            fontsize=10,
+            fontweight="bold",
+        )
+
+    fig.tight_layout()
+    return fig
+
+
+def construir_histograma(
+    df: pd.DataFrame, coluna_disciplina: str, bins: int = 15
+) -> plt.Figure:
+    """Constrói histograma da distribuição de notas de uma Disciplina."""
+    rotulo = DISCIPLINAS[coluna_disciplina]
+    fig, ax = plt.subplots(figsize=(7, 4))
+    ax.hist(
+        df[coluna_disciplina].dropna(),
+        bins=bins,
+        color="#2563EB",
+        edgecolor="white",
+        alpha=0.85,
+    )
+    ax.set_title(f"Distribuição das notas — {rotulo}")
+    ax.set_xlabel("Nota")
+    ax.set_ylabel("Frequência (número de estudantes)")
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    fig.tight_layout()
+    return fig
+
+
+def construir_boxplot_individual(
+    df: pd.DataFrame, coluna_disciplina: str
+) -> plt.Figure:
+    """Constrói boxplot para a Disciplina selecionada."""
+    rotulo = DISCIPLINAS[coluna_disciplina]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.boxplot(
+        df[coluna_disciplina].dropna(),
+        tick_labels=[rotulo],
+        patch_artist=True,
+        boxprops={"facecolor": "#DBEAFE", "color": "#1D4ED8"},
+        medianprops={"color": "#DC2626", "linewidth": 2},
+    )
+    ax.set_title(f"Boxplot das notas — {rotulo}")
+    ax.set_ylabel("Nota")
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    fig.tight_layout()
+    return fig
+
+
+def construir_boxplots_comparativos(df: pd.DataFrame) -> plt.Figure:
+    """Constrói boxplots das três Disciplinas lado a lado em um único gráfico."""
+    dados = [df[col].dropna() for col in DISCIPLINAS]
+    rotulos = list(DISCIPLINAS.values())
+
+    fig, ax = plt.subplots(figsize=(7, 4))
+    bp = ax.boxplot(
+        dados,
+        tick_labels=rotulos,
+        patch_artist=True,
+        medianprops={"color": "#DC2626", "linewidth": 2},
+    )
+    cores = ["#DBEAFE", "#CCFBF1", "#FEF3C7"]
+    for patch, cor in zip(bp["boxes"], cores):
+        patch.set_facecolor(cor)
+
+    ax.set_title("Comparação das distribuições (Boxplots das três Disciplinas)")
+    ax.set_ylabel("Nota")
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    fig.tight_layout()
+    return fig
+
+
+def construir_grafico_dispersao(
+    df: pd.DataFrame, coluna_x: str, coluna_y: str
+) -> plt.Figure:
+    """Constrói gráfico de dispersão entre duas Disciplinas."""
+    rotulo_x = DISCIPLINAS[coluna_x]
+    rotulo_y = DISCIPLINAS[coluna_y]
+
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    ax.scatter(
+        df[coluna_x],
+        df[coluna_y],
+        alpha=0.6,
+        color="#2563EB",
+        edgecolors="white",
+        linewidths=0.4,
+    )
+    ax.set_xlabel(rotulo_x)
+    ax.set_ylabel(rotulo_y)
+    ax.set_title(f"Relação entre as notas: {rotulo_x} vs {rotulo_y}")
+    ax.grid(True, linestyle="--", alpha=0.3)
+    fig.tight_layout()
+    return fig
+
+
+def calcular_matriz_correlacao(df: pd.DataFrame) -> pd.DataFrame:
+    """Calcula a matriz de correlação de Pearson entre as três Disciplinas."""
+    corr = df[list(DISCIPLINAS.keys())].corr(method="pearson")
+    return corr.rename(index=DISCIPLINAS, columns=DISCIPLINAS)
+
+
+def construir_mapa_correlacao(matriz_corr: pd.DataFrame) -> plt.Figure:
+    """Representa a matriz de correlação por meio de cores usando Matplotlib imshow()."""
+    rotulos = list(matriz_corr.columns)
+    valores = matriz_corr.to_numpy(dtype=float)
+
+    fig, ax = plt.subplots(figsize=(6, 5))
+    imagem = ax.imshow(valores, cmap="coolwarm", vmin=-1.0, vmax=1.0)
+    cbar = fig.colorbar(imagem, ax=ax, fraction=0.046, pad=0.04)
+    cbar.set_label("Correlação de Pearson (r)")
+
+    ax.set_xticks(range(len(rotulos)))
+    ax.set_yticks(range(len(rotulos)))
+    ax.set_xticklabels(rotulos)
+    ax.set_yticklabels(rotulos)
+    ax.set_title("Mapa de correlação entre as Disciplinas")
+
+    for i in range(len(rotulos)):
+        for j in range(len(rotulos)):
+            val = valores[i, j]
+            texto = "N/A" if np.isnan(val) else f"{val:.2f}"
+            cor_texto = "white" if not np.isnan(val) and abs(val) > 0.6 else "black"
+            ax.text(
+                j,
+                i,
+                texto,
+                ha="center",
+                va="center",
+                color=cor_texto,
+                fontweight="bold",
+            )
+
+    fig.tight_layout()
+    return fig
+
+
+def _exibir_figura(fig: plt.Figure) -> None:
+    st.pyplot(fig)
+    plt.close(fig)
+
+
+def construir_graficos(df_filtrado: pd.DataFrame) -> None:
+    """Renderiza a seção Visualização gráfica completa sobre a Amostra Filtrada."""
+    st.header("Visualização gráfica")
+    rotulo_para_coluna = _rotulo_para_coluna_disciplina()
+    rotulos_disciplinas = list(rotulo_para_coluna.keys())
+
+    st.subheader("1. Média das notas por Disciplina")
+    _exibir_figura(construir_grafico_barras_medias(df_filtrado))
+
+    st.divider()
+    st.subheader("2. Histograma e Boxplot")
+    col_ctrl1, col_ctrl2 = st.columns(2)
+    disciplina_dist = col_ctrl1.selectbox(
+        "Selecione a Disciplina para distribuição:",
+        options=rotulos_disciplinas,
+        key="dist_disciplina",
+    )
+    intervalos = col_ctrl2.slider(
+        "Quantidade de intervalos do histograma (bins):",
+        min_value=5,
+        max_value=40,
+        value=15,
+    )
+    col_dist = rotulo_para_coluna[disciplina_dist]
+
+    col_g1, col_g2 = st.columns(2)
+    with col_g1:
+        _exibir_figura(construir_histograma(df_filtrado, col_dist, bins=intervalos))
+    with col_g2:
+        _exibir_figura(construir_boxplot_individual(df_filtrado, col_dist))
+
+    st.subheader("Comparação das distribuições das três Disciplinas")
+    _exibir_figura(construir_boxplots_comparativos(df_filtrado))
+
+    st.divider()
+    st.subheader("3. Gráfico de dispersão e Correlação de Pearson")
+    col_x_ctrl, col_y_ctrl = st.columns(2)
+    disc_x = col_x_ctrl.selectbox(
+        "Disciplina do eixo X:",
+        options=rotulos_disciplinas,
+        index=0,
+        key="disp_x",
+    )
+    disc_y = col_y_ctrl.selectbox(
+        "Disciplina do eixo Y:",
+        options=rotulos_disciplinas,
+        index=1,
+        key="disp_y",
+    )
+    _exibir_figura(
+        construir_grafico_dispersao(
+            df_filtrado,
+            rotulo_para_coluna[disc_x],
+            rotulo_para_coluna[disc_y],
+        )
+    )
+
+    matriz_corr = calcular_matriz_correlacao(df_filtrado)
+    st.subheader("Matriz de correlação de Pearson")
+    st.dataframe(matriz_corr.round(4), use_container_width=True)
+
+    if len(df_filtrado) < 2 or matriz_corr.isna().all().all():
+        st.warning(
+            "É necessário haver pelo menos 2 registros com variação nas notas na Amostra Filtrada "
+            "para gerar o mapa de correlação."
+        )
+    else:
+        _exibir_figura(construir_mapa_correlacao(matriz_corr))
+
+
 def main() -> None:
     st.set_page_config(
         page_title="Sistema de Análise Estatística",
@@ -366,6 +603,10 @@ def main() -> None:
 
     if secao == "Estatística descritiva":
         renderizar_estatistica_descritiva(df_filtrado)
+        return
+
+    if secao == "Visualização gráfica":
+        construir_graficos(df_filtrado)
         return
 
     st.header(secao)
