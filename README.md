@@ -84,7 +84,7 @@ projeto_streamlit/
 
 ## Identificação do estudante
 
-- **Nome:** `[Preencha seu nome completo]`
-- **Matrícula / RA:** `[Preencha sua matrícula]`
-- **Curso / Disciplina:** `[Preencha seu curso e disciplina]`
-- **Turma / Semestre:** `[Preencha sua turma e semestre]`
+- **Nome:** Italo Marcony Souza Silva
+- **Matrícula:** 202627050013
+- **Curso / Disciplina:** Programação para Análise de Dados em Python — `20262.1.705.1 (EAD)`
+- **Matriz / Período:** Matriz 972 — 1º Período (EAD)
