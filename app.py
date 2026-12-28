@@ -149,6 +149,73 @@ def renderizar_pagina_inicial(
     col3.metric("Disciplinas Avaliadas", len(DISCIPLINAS))
 
 
+def resumir_qualidade_dados(df: pd.DataFrame) -> pd.DataFrame:
+    """Produz diagnóstico de variáveis, tipos de dados, valores ausentes e cardinalidade."""
+    rotulos = {**VARIAVEIS_CATEGORICAS, **DISCIPLINAS}
+    linhas = []
+    for coluna in df.columns:
+        linhas.append(
+            {
+                "Variável": coluna,
+                "Descrição": rotulos.get(coluna, coluna),
+                "Tipo": str(df[coluna].dtype),
+                "Valores ausentes": int(df[coluna].isna().sum()),
+                "Valores únicos": int(df[coluna].nunique(dropna=True)),
+            }
+        )
+    return pd.DataFrame(linhas)
+
+
+def renderizar_exploracao_dados(df_filtrado: pd.DataFrame) -> None:
+    """Renderiza a seção Exploração dos dados com diagnóstico, slider e tabela completa."""
+    st.header("Exploração dos dados")
+
+    total_linhas, total_colunas = df_filtrado.shape
+    total_ausentes = int(df_filtrado.isna().sum().sum())
+    total_duplicados = int(df_filtrado.duplicated().sum())
+
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Registros", total_linhas)
+    col2.metric("Colunas", total_colunas)
+    col3.metric("Valores ausentes", total_ausentes)
+    col4.metric("Registros duplicados", total_duplicados)
+
+    st.subheader("Visualização dos registros")
+    mostrar_completa = st.checkbox("Mostrar tabela completa", value=False)
+
+    if mostrar_completa:
+        st.dataframe(df_filtrado, use_container_width=True)
+    elif total_linhas <= 1:
+        st.info("A Amostra Filtrada possui apenas 1 registro.")
+        st.dataframe(df_filtrado, use_container_width=True)
+    else:
+        limite_max = min(50, total_linhas)
+        limite_min = 5 if limite_max >= 5 else 1
+        padrao = min(10, limite_max)
+        if limite_min < limite_max:
+            quantidade = st.slider(
+                "Quantidade de registros",
+                min_value=limite_min,
+                max_value=limite_max,
+                value=padrao,
+            )
+            st.dataframe(df_filtrado.head(quantidade), use_container_width=True)
+        else:
+            st.dataframe(df_filtrado, use_container_width=True)
+
+    st.subheader("Estrutura e qualidade das variáveis")
+    st.dataframe(
+        resumir_qualidade_dados(df_filtrado),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    with st.expander("Categorias presentes nas Variáveis Categóricas"):
+        for coluna, rotulo in VARIAVEIS_CATEGORICAS.items():
+            valores = sorted(df_filtrado[coluna].dropna().unique().tolist())
+            st.write(f"**{rotulo}** (`{coluna}`): {', '.join(valores)}")
+
+
 def main() -> None:
     st.set_page_config(
         page_title="Sistema de Análise Estatística",
@@ -179,6 +246,10 @@ def main() -> None:
             "Nenhum registro encontrado na Amostra Filtrada para os filtros selecionados. "
             "Selecione ao menos uma categoria em cada filtro ou clique em 'Resetar filtros'."
         )
+        return
+
+    if secao == "Exploração dos dados":
+        renderizar_exploracao_dados(df_filtrado)
         return
 
     st.header(secao)

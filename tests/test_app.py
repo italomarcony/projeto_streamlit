@@ -78,3 +78,43 @@ def test_interface_pagina_inicial_navegacao_e_filtros():
     at.sidebar.button[0].click().run()
     assert not at.exception
     assert len(at.sidebar.multiselect[0].value) == len(at.sidebar.multiselect[0].options)
+
+
+def test_resumir_qualidade_dados_identifica_tipos_e_ausentes():
+    df = pd.DataFrame(
+        {
+            "gender": ["female", "male", None],
+            "math score": [70, 80, 90],
+        }
+    )
+
+    resumo = app_module.resumir_qualidade_dados(df)
+
+    assert list(resumo["Variável"]) == ["gender", "math score"]
+    assert resumo.loc[resumo["Variável"] == "gender", "Valores ausentes"].iloc[0] == 1
+    assert resumo.loc[resumo["Variável"] == "math score", "Valores ausentes"].iloc[0] == 0
+
+
+def test_secao_exploracao_dados_slider_e_checkbox_tabela_completa():
+    at = AppTest.from_file(APP_PATH, default_timeout=15)
+    at.run()
+
+    at.sidebar.radio[0].set_value("Exploração dos dados").run()
+    assert not at.exception
+    assert len(at.metric) >= 3
+    assert len(at.slider) == 1
+    assert len(at.checkbox) == 1
+
+    # Slider padrão exibe 10 linhas na prévia
+    assert len(at.dataframe[0].value) == 10
+
+    # Alterar slider para 25 linhas
+    at.slider[0].set_value(25).run()
+    assert not at.exception
+    assert len(at.dataframe[0].value) == 25
+
+    # Marcar checkbox para mostrar tabela completa (1000 linhas)
+    at.checkbox[0].set_value(True).run()
+    assert not at.exception
+    assert len(at.dataframe[0].value) == 1000
+
