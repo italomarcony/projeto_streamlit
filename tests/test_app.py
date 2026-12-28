@@ -227,4 +227,69 @@ def test_secao_visualizacao_grafica_interacoes_e_sem_erros():
     assert not at.exception
 
 
+def test_comparacao_grupos_e_conclusoes_dinamicas():
+    import matplotlib.pyplot as plt
+
+    df = app_module.carregar_dados(DATASET_PATH)
+
+    comp = app_module.calcular_comparacao_grupos(df, "test preparation course")
+    assert set(comp["Participação em curso preparatório"]) == {"completed", "none"}
+    assert int(comp["Estudantes"].sum()) == 1000
+    assert list(comp.columns) == [
+        "Participação em curso preparatório",
+        "Estudantes",
+        "Matemática",
+        "Leitura",
+        "Escrita",
+    ]
+    media_comp_mat = comp.loc[
+        comp["Participação em curso preparatório"] == "completed", "Matemática"
+    ].iloc[0]
+    media_none_mat = comp.loc[
+        comp["Participação em curso preparatório"] == "none", "Matemática"
+    ].iloc[0]
+    assert media_comp_mat > media_none_mat
+
+    fig = app_module.construir_grafico_barras_agrupadas(
+        comp, "Participação em curso preparatório"
+    )
+    assert len(fig.axes) == 1
+    plt.close(fig)
+
+    conclusoes = app_module.construir_conclusoes(df)
+    assert len(conclusoes) == 3
+    for item in conclusoes:
+        assert {"titulo", "resultado", "interpretacao", "implicacao", "limitacao"} <= set(
+            item.keys()
+        )
+    assert "Leitura" in conclusoes[0]["resultado"]
+    assert "Escrita" in conclusoes[2]["resultado"]
+
+    # Filtro que mantém apenas um grupo do curso preparatório não quebra conclusões
+    so_completed = app_module.aplicar_filtros(
+        df, {"test preparation course": ["completed"]}
+    )
+    conclusoes_parcial = app_module.construir_conclusoes(so_completed)
+    assert len(conclusoes_parcial) == 3
+    assert "apenas um grupo" in conclusoes_parcial[1]["resultado"].lower()
+
+
+def test_secoes_comparacao_grupos_e_conclusoes_no_apptest():
+    at = AppTest.from_file(APP_PATH, default_timeout=20)
+    at.run()
+
+    at.sidebar.radio[0].set_value("Comparação de grupos").run()
+    assert not at.exception
+    assert len(at.dataframe) >= 1
+    assert len(at.selectbox) >= 1
+
+    at.selectbox[0].set_value("Tipo de alimentação").run()
+    assert not at.exception
+
+    at.sidebar.radio[0].set_value("Conclusões").run()
+    assert not at.exception
+    assert len(at.subheader) >= 3
+
+
+
 

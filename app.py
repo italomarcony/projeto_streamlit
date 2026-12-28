@@ -565,6 +565,307 @@ def construir_graficos(df_filtrado: pd.DataFrame) -> None:
         _exibir_figura(construir_mapa_correlacao(matriz_corr))
 
 
+def calcular_comparacao_grupos(
+    df: pd.DataFrame, coluna_grupo: str
+) -> pd.DataFrame:
+    """Agrupa a Amostra Filtrada por uma Variável Categórica com contagem e médias das Disciplinas."""
+    rotulo_grupo = VARIAVEIS_CATEGORICAS[coluna_grupo]
+    agrupado = df.groupby(coluna_grupo, observed=True)
+    medias = agrupado[list(DISCIPLINAS.keys())].mean().rename(columns=DISCIPLINAS)
+    contagens = agrupado.size().rename("Estudantes")
+    resultado = pd.concat([contagens, medias], axis=1).reset_index()
+    return resultado.rename(columns={coluna_grupo: rotulo_grupo})
+
+
+def construir_grafico_barras_agrupadas(
+    df_comp: pd.DataFrame, coluna_rotulo_grupo: str
+) -> plt.Figure:
+    """Constrói gráfico de barras agrupadas comparando as médias das três Disciplinas por grupo."""
+    grupos = df_comp[coluna_rotulo_grupo].astype(str).tolist()
+    disciplinas = list(DISCIPLINAS.values())
+    x = np.arange(len(grupos))
+    largura = 0.25
+    cores = ["#2563EB", "#0D9488", "#D97706"]
+
+    fig, ax = plt.subplots(figsize=(max(7, len(grupos) * 1.4), 4.5))
+    for indice, (disciplina, cor) in enumerate(zip(disciplinas, cores)):
+        deslocamento = (indice - 1) * largura
+        ax.bar(
+            x + deslocamento,
+            df_comp[disciplina].to_numpy(dtype=float),
+            width=largura,
+            label=disciplina,
+            color=cor,
+        )
+
+    ax.set_title(f"Média das Disciplinas por {coluna_rotulo_grupo}")
+    ax.set_ylabel("Nota média")
+    ax.set_ylim(0, 105)
+    ax.set_xticks(x)
+    rotacao = 20 if len(grupos) > 3 else 0
+    ax.set_xticklabels(
+        grupos, rotation=rotacao, ha="right" if rotacao else "center"
+    )
+    ax.legend(title="Disciplina")
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    fig.tight_layout()
+    return fig
+
+
+def gerar_interpretacao_grupos(df_comp: pd.DataFrame, rotulo_grupo: str) -> str:
+    """Produz leitura descritiva da Comparação de Grupos destacando médias e tamanhos amostrais."""
+    if len(df_comp) == 1:
+        grupo_unico = df_comp.iloc[0]
+        return (
+            f"A Amostra Filtrada contém apenas o grupo **{grupo_unico[rotulo_grupo]}** "
+            f"({int(grupo_unico['Estudantes'])} estudantes), portanto não há outro grupo "
+            f"para comparação direta em **{rotulo_grupo}**."
+        )
+
+    partes = []
+    for disciplina in DISCIPLINAS.values():
+        idx_max = df_comp[disciplina].idxmax()
+        idx_min = df_comp[disciplina].idxmin()
+        melhor = df_comp.loc[idx_max]
+        menor = df_comp.loc[idx_min]
+        diferenca = float(melhor[disciplina] - menor[disciplina])
+        partes.append(
+            f"- **{disciplina}**: maior média em **{melhor[rotulo_grupo]}** "
+            f"({melhor[disciplina]:.2f}, n={int(melhor['Estudantes'])}) e menor em "
+            f"**{menor[rotulo_grupo]}** ({menor[disciplina]:.2f}, n={int(menor['Estudantes'])}) "
+            f"— diferença descritiva de **{diferenca:.2f}** pontos."
+        )
+
+    return (
+        f"Leitura descritiva por **{rotulo_grupo}** na Amostra Filtrada:\n"
+        + "\n".join(partes)
+        + "\n\n*Nota: diferenças observadas entre médias são descritivas e não garantem "
+        "significância estatística nem relação de causalidade.*"
+    )
+
+
+def _renderizar_bloco_comparacao(
+    df_filtrado: pd.DataFrame, coluna_grupo: str
+) -> None:
+    rotulo_grupo = VARIAVEIS_CATEGORICAS[coluna_grupo]
+    df_comp = calcular_comparacao_grupos(df_filtrado, coluna_grupo)
+
+    st.dataframe(
+        df_comp.style.format(
+            {disc: "{:.2f}" for disc in DISCIPLINAS.values()}
+        ),
+        use_container_width=True,
+        hide_index=True,
+    )
+    _exibir_figura(construir_grafico_barras_agrupadas(df_comp, rotulo_grupo))
+    st.markdown(gerar_interpretacao_grupos(df_comp, rotulo_grupo))
+
+
+def renderizar_comparacao_grupos(df_filtrado: pd.DataFrame) -> None:
+    """Renderiza a seção Comparação de grupos com Curso preparatório, Gênero e seletor dinâmico."""
+    st.header("Comparação de grupos")
+
+    aba_prep, aba_genero, aba_dinamica = st.tabs(
+        [
+            "Curso preparatório",
+            "Gênero",
+            "Explorar outra Variável Categórica",
+        ]
+    )
+
+    with aba_prep:
+        st.subheader("Comparação por Participação em curso preparatório")
+        _renderizar_bloco_comparacao(df_filtrado, "test preparation course")
+
+    with aba_genero:
+        st.subheader("Comparação por Gênero")
+        _renderizar_bloco_comparacao(df_filtrado, "gender")
+
+    with aba_dinamica:
+        st.subheader("Comparação interativa por Variável Categórica")
+        rotulo_para_coluna = {
+            rotulo: coluna for coluna, rotulo in VARIAVEIS_CATEGORICAS.items()
+        }
+        escolha = st.selectbox(
+            "Escolha a Variável Categórica de agrupamento:",
+            options=list(rotulo_para_coluna.keys()),
+            key="comparacao_variavel_categorica",
+        )
+        _renderizar_bloco_comparacao(df_filtrado, rotulo_para_coluna[escolha])
+
+
+def construir_conclusoes(df: pd.DataFrame) -> list[dict[str, str]]:
+    """Gera as três Conclusões Dinâmicas obrigatórias a partir da Amostra Filtrada."""
+    n = len(df)
+    medias = {
+        rotulo: float(df[coluna].mean()) for coluna, rotulo in DISCIPLINAS.items()
+    }
+    ordenadas = sorted(medias.items(), key=lambda par: par[1], reverse=True)
+    melhor_disc, melhor_media = ordenadas[0]
+    menor_disc, menor_media = ordenadas[-1]
+    resumo_medias = ", ".join(f"{disc}: {val:.2f}" for disc, val in ordenadas)
+
+    conclusao_1 = {
+        "titulo": "1. Disciplina com melhor desempenho médio",
+        "resultado": (
+            f"Na Amostra Filtrada (n={n}), **{melhor_disc}** apresenta a maior média "
+            f"({melhor_media:.2f}), seguida por {ordenadas[1][0]} ({ordenadas[1][1]:.2f}) "
+            f"e {menor_disc} ({menor_media:.2f}) — diferença de {melhor_media - menor_media:.2f} "
+            f"pontos entre a maior e a menor média ({resumo_medias})."
+        ),
+        "interpretacao": (
+            f"Em termos descritivos, os estudantes da amostra atual obtiveram desempenho "
+            f"médio superior em {melhor_disc} em comparação a {menor_disc}."
+        ),
+        "implicacao": (
+            f"A instituição pode priorizar oficinas de reforço e acompanhamento pedagógico "
+            f"focados em {menor_disc}, onde a média observada é mais baixa."
+        ),
+        "limitacao": (
+            "A média aritmética é sensível a notas extremas e não revela sozinha a dispersão "
+            "ou assimetria; recomenda-se cruzar esta leitura com mediana e boxplot."
+        ),
+    }
+
+    comp_prep = calcular_comparacao_grupos(df, "test preparation course")
+    grupos_prep = set(comp_prep["Participação em curso preparatório"])
+    if {"completed", "none"} <= grupos_prep:
+        linha_comp = comp_prep[
+            comp_prep["Participação em curso preparatório"] == "completed"
+        ].iloc[0]
+        linha_none = comp_prep[
+            comp_prep["Participação em curso preparatório"] == "none"
+        ].iloc[0]
+        diffs = {
+            disc: float(linha_comp[disc] - linha_none[disc])
+            for disc in DISCIPLINAS.values()
+        }
+        resumo_diffs = ", ".join(
+            f"{disc}: {linha_comp[disc]:.2f} vs {linha_none[disc]:.2f} ({diffs[disc]:+.2f})"
+            for disc in DISCIPLINAS.values()
+        )
+        conclusao_2 = {
+            "titulo": "2. Desempenho por participação no curso preparatório",
+            "resultado": (
+                f"Estudantes que concluíram o curso preparatório (n={int(linha_comp['Estudantes'])}) "
+                f"versus os que não concluíram (n={int(linha_none['Estudantes'])}): {resumo_diffs}."
+            ),
+            "interpretacao": (
+                "Há uma associação descritiva consistente entre concluir o curso preparatório "
+                "e apresentar médias diferentes (em geral maiores na Base Bruta) nas três Disciplinas."
+            ),
+            "implicacao": (
+                "Ampliar o acesso e o incentivo à conclusão do curso preparatório surge como "
+                "uma hipótese promissora para elevar o desempenho geral dos estudantes."
+            ),
+            "limitacao": (
+                "Como a base é observacional (sem sorteio aleatório), não é possível afirmar "
+                "causalidade: fatores de confusão como motivação prévia, apoio familiar ou "
+                "condições socioeconômicas podem influenciar tanto a inscrição quanto as notas."
+            ),
+        }
+    else:
+        grupo_presente = comp_prep.iloc[0]
+        nome_grupo = grupo_presente["Participação em curso preparatório"]
+        conclusao_2 = {
+            "titulo": "2. Desempenho por participação no curso preparatório",
+            "resultado": (
+                f"A Amostra Filtrada contém apenas um grupo de curso preparatório "
+                f"(**{nome_grupo}**, n={int(grupo_presente['Estudantes'])}), com médias de "
+                f"Matemática {grupo_presente['Matemática']:.2f}, Leitura "
+                f"{grupo_presente['Leitura']:.2f} e Escrita {grupo_presente['Escrita']:.2f}."
+            ),
+            "interpretacao": (
+                "Não é possível contrastar estudantes com e sem curso preparatório enquanto "
+                "apenas uma categoria estiver selecionada nos Filtros Categóricos."
+            ),
+            "implicacao": (
+                "Selecione tanto 'completed' quanto 'none' no filtro de Participação em curso "
+                "preparatório para avaliar o contraste entre os dois grupos."
+            ),
+            "limitacao": (
+                "Mesmo com ambos os grupos presentes, dados observacionais permitem apenas "
+                "associação descritiva e não comprovam relação causal."
+            ),
+        }
+
+    matriz_corr = calcular_matriz_correlacao(df)
+    pares = [
+        ("Matemática", "Leitura"),
+        ("Matemática", "Escrita"),
+        ("Leitura", "Escrita"),
+    ]
+    pares_validos = [
+        (a, b, float(matriz_corr.loc[a, b]))
+        for a, b in pares
+        if not pd.isna(matriz_corr.loc[a, b])
+    ]
+
+    if pares_validos:
+        pares_validos.sort(key=lambda item: abs(item[2]), reverse=True)
+        d1, d2, r_max = pares_validos[0]
+        resumo_pares = ", ".join(f"{a}–{b}: r={r:.2f}" for a, b, r in pares_validos)
+        conclusao_3 = {
+            "titulo": "3. Disciplinas com maior correlação",
+            "resultado": (
+                f"O par com maior correlação de Pearson na Amostra Filtrada é **{d1} e {d2}** "
+                f"(r = {r_max:.2f}). Todos os pares: {resumo_pares}."
+            ),
+            "interpretacao": (
+                f"O coeficiente r = {r_max:.2f} indica uma associação linear "
+                f"{'forte e positiva' if r_max >= 0.7 else 'positiva' if r_max > 0 else 'negativa'}: "
+                f"estudantes com notas mais altas em {d1} tendem a apresentar notas mais altas em {d2}."
+            ),
+            "implicacao": (
+                f"Ações pedagógicas integradas envolvendo {d1} e {d2} podem beneficiar "
+                "habilidades compartilhadas de compreensão e expressão."
+            ),
+            "limitacao": (
+                "Correlação elevada mede apenas associação linear e não demonstra causalidade "
+                "entre as Disciplinas; além disso, o coeficiente pode variar em subgrupos "
+                "menores ou muito homogêneos."
+            ),
+        }
+    else:
+        conclusao_3 = {
+            "titulo": "3. Disciplinas com maior correlação",
+            "resultado": (
+                f"Amostra Filtrada insuficiente (n={n}) ou sem variância nas notas para "
+                "calcular a correlação de Pearson entre as Disciplinas."
+            ),
+            "interpretacao": (
+                "O coeficiente de Pearson exige ao menos dois registros com variação nos "
+                "valores de cada Disciplina."
+            ),
+            "implicacao": (
+                "Amplie os Filtros Categóricos na barra lateral para restaurar a análise de correlação."
+            ),
+            "limitacao": (
+                "Correlações calculadas em amostras muito pequenas são instáveis e não devem "
+                "ser generalizadas."
+            ),
+        }
+
+    return [conclusao_1, conclusao_2, conclusao_3]
+
+
+def renderizar_conclusoes(df_filtrado: pd.DataFrame) -> None:
+    """Renderiza a seção Conclusões da Análise com Conclusões Dinâmicas."""
+    st.header("Conclusões da Análise")
+    st.info(
+        f"As conclusões abaixo são **Conclusões Dinâmicas**, recalculadas automaticamente "
+        f"para a **Amostra Filtrada** atual ({len(df_filtrado)} estudantes)."
+    )
+
+    for conclusao in construir_conclusoes(df_filtrado):
+        st.subheader(conclusao["titulo"])
+        st.markdown(f"**Resultado estatístico observado:** {conclusao['resultado']}")
+        st.markdown(f"**Interpretação:** {conclusao['interpretacao']}")
+        st.markdown(f"**Possível implicação prática:** {conclusao['implicacao']}")
+        st.markdown(f"**Limitação:** {conclusao['limitacao']}")
+        st.divider()
+
+
 def main() -> None:
     st.set_page_config(
         page_title="Sistema de Análise Estatística",
@@ -597,20 +898,14 @@ def main() -> None:
         )
         return
 
-    if secao == "Exploração dos dados":
-        renderizar_exploracao_dados(df_filtrado)
-        return
-
-    if secao == "Estatística descritiva":
-        renderizar_estatistica_descritiva(df_filtrado)
-        return
-
-    if secao == "Visualização gráfica":
-        construir_graficos(df_filtrado)
-        return
-
-    st.header(secao)
-    st.info("Seção em construção.")
+    renderizadores = {
+        "Exploração dos dados": renderizar_exploracao_dados,
+        "Estatística descritiva": renderizar_estatistica_descritiva,
+        "Visualização gráfica": construir_graficos,
+        "Comparação de grupos": renderizar_comparacao_grupos,
+        "Conclusões": renderizar_conclusoes,
+    }
+    renderizadores[secao](df_filtrado)
 
 
 if __name__ == "__main__":
