@@ -6,8 +6,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] Métricas de registros, colunas e registros duplicados exibidas em colunas sobre a **Amostra Filtrada**
-- [ ] Tabela de diagnóstico lista nomes das variáveis, tipos de dados e valores ausentes por variável
-- [ ] Controle deslizante ajusta a quantidade de linhas exibidas na prévia da tabela
-- [ ] Caixa de seleção permite alternar entre a prévia limitada e a tabela completa
-- [ ] Comportamento coberto por testes automatizados (função diagnóstica e `AppTest`)
+- [x] Métricas de registros, colunas e registros duplicados exibidas em colunas sobre a **Amostra Filtrada**
+- [x] Tabela de diagnóstico lista nomes das variáveis, tipos de dados e valores ausentes por variável
+- [x] Controle deslizante ajusta a quantidade de linhas exibidas na prévia da tabela
+- [x] Caixa de seleção permite alternar entre a prévia limitada e a tabela completa
+- [x] Comportamento coberto por testes automatizados (função diagnóstica e `AppTest`)

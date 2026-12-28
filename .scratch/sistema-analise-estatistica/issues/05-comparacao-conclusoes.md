@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] **Comparação de Grupos** apresenta tabela de médias, contagem de estudantes, gráfico de barras agrupadas e leitura descritiva
-- [ ] Seletor de **Variável Categórica** permite alternar entre Gênero, Escolaridade dos responsáveis, Tipo de alimentação, Curso preparatório e Grupo étnico, mantendo destaque direto para Curso preparatório e Gênero
-- [ ] **Conclusões Dinâmicas** cobrem melhor desempenho médio, variação entre curso preparatório concluído vs não realizado e maior par de correlação
-- [ ] Cada conclusão inclui resultado observado, interpretação, implicação prática e limitação (explicitando que correlação/diferença observada não implica causalidade)
-- [ ] Conclusões se adaptam quando filtros deixam apenas um grupo ou amostra insuficiente para correlação
-- [ ] Testes automatizados validam comparações, textos dinâmicos e renderização das duas seções via `AppTest`
+- [x] **Comparação de Grupos** apresenta tabela de médias, contagem de estudantes, gráfico de barras agrupadas e leitura descritiva
+- [x] Seletor de **Variável Categórica** permite alternar entre Gênero, Escolaridade dos responsáveis, Tipo de alimentação, Curso preparatório e Grupo étnico, mantendo destaque direto para Curso preparatório e Gênero
+- [x] **Conclusões Dinâmicas** cobrem melhor desempenho médio, variação entre curso preparatório concluído vs não realizado e maior par de correlação
+- [x] Cada conclusão inclui resultado observado, interpretação, implicação prática e limitação (explicitando que correlação/diferença observada não implica causalidade)
+- [x] Conclusões se adaptam quando filtros deixam apenas um grupo ou amostra insuficiente para correlação
+- [x] Testes automatizados validam comparações, textos dinâmicos e renderização das duas seções via `AppTest`

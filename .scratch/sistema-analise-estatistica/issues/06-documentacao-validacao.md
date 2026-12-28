@@ -6,8 +6,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] Lista de dependências registra todas as bibliotecas utilizadas na execução
-- [ ] README contém nome do projeto, objetivo, descrição da base, tecnologias, instalação, comando de execução, funcionalidades e placeholder destacado de identificação do estudante
-- [ ] Documento complementar reúne relatório da Etapa 1.1, respostas das questões de reflexão das Etapas 1–13, checklist da Etapa 12 (incluindo registro de usabilidade) e roteiro estruturado da apresentação de 10–15 min
-- [ ] Suíte completa de testes passa integralmente após revisão de código
-- [ ] Aplicação inicia corretamente via `streamlit run` sem erros
+- [x] Lista de dependências registra todas as bibliotecas utilizadas na execução
+- [x] README contém nome do projeto, objetivo, descrição da base, tecnologias, instalação, comando de execução, funcionalidades e placeholder destacado de identificação do estudante
+- [x] Documento complementar reúne relatório da Etapa 1.1, respostas das questões de reflexão das Etapas 1–13, checklist da Etapa 12 (incluindo registro de usabilidade) e roteiro estruturado da apresentação de 10–15 min
+- [x] Suíte completa de testes passa integralmente após revisão de código
+- [x] Aplicação inicia corretamente via `streamlit run` sem erros

@@ -6,10 +6,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] **Base Bruta** baixada e validada com 1.000 registros e as 8 colunas originais esperadas
-- [ ] Dependências principais e de teste instaladas e executáveis no ambiente
-- [ ] *Página inicial* renderiza título, subtítulo, descrição em Markdown, separador visual e orientação inicial
-- [ ] Barra lateral permite navegar entre as 6 seções via seletor de rádio e aplicar os 5 **Filtros Categóricos** simultaneamente
-- [ ] Botão *Resetar filtros* restaura todas as categorias em todos os **Filtros Categóricos**
-- [ ] **Amostra Filtrada** vazia exibe aviso claro sem gerar exceções
-- [ ] Testes automatizados cobrem carregamento, filtragem isolada/combinada/vazia e smoke test da interface
+- [x] **Base Bruta** baixada e validada com 1.000 registros e as 8 colunas originais esperadas
+- [x] Dependências principais e de teste instaladas e executáveis no ambiente
+- [x] *Página inicial* renderiza título, subtítulo, descrição em Markdown, separador visual e orientação inicial
+- [x] Barra lateral permite navegar entre as 6 seções via seletor de rádio e aplicar os 5 **Filtros Categóricos** simultaneamente
+- [x] Botão *Resetar filtros* restaura todas as categorias em todos os **Filtros Categóricos**
+- [x] **Amostra Filtrada** vazia exibe aviso claro sem gerar exceções
+- [x] Testes automatizados cobrem carregamento, filtragem isolada/combinada/vazia e smoke test da interface

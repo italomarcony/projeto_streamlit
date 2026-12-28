@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] Função reutilizável calcula todas as 11 medidas descritivas a partir de uma série numérica
-- [ ] Moda apresenta todos os valores empatados em distribuições multimodais e trata ausência de repetição
-- [ ] Variância e desvio padrão utilizam definição amostral e exibem `N/A` quando há menos de 2 registros
-- [ ] Seletor de **Disciplina** atualiza cartões de destaque (média, mediana, desvio padrão, mínimo e máximo)
-- [ ] Tabela comparativa apresenta todas as 11 medidas para as três **Disciplinas** simultaneamente
-- [ ] Testes automatizados validam cálculos exatos, moda multimodal e amostras de tamanho 0 e 1
+- [x] Função reutilizável calcula todas as 11 medidas descritivas a partir de uma série numérica
+- [x] Moda apresenta todos os valores empatados em distribuições multimodais e trata ausência de repetição
+- [x] Variância e desvio padrão utilizam definição amostral e exibem `N/A` quando há menos de 2 registros
+- [x] Seletor de **Disciplina** atualiza cartões de destaque (média, mediana, desvio padrão, mínimo e máximo)
+- [x] Tabela comparativa apresenta todas as 11 medidas para as três **Disciplinas** simultaneamente
+- [x] Testes automatizados validam cálculos exatos, moda multimodal e amostras de tamanho 0 e 1
