@@ -22,6 +22,16 @@ VARIAVEIS_CATEGORICAS: dict[str, str] = {
     "test preparation course": "Participação em curso preparatório",
 }
 
+ROTULO_PARA_DISCIPLINA: dict[str, str] = {
+    rotulo: coluna for coluna, rotulo in DISCIPLINAS.items()
+}
+
+ROTULO_PARA_CATEGORICA: dict[str, str] = {
+    rotulo: coluna for coluna, rotulo in VARIAVEIS_CATEGORICAS.items()
+}
+
+CORES_DISCIPLINAS: list[str] = ["#2563EB", "#0D9488", "#D97706"]
+
 COLUNAS_ESPERADAS: list[str] = list(VARIAVEIS_CATEGORICAS.keys()) + list(
     DISCIPLINAS.keys()
 )
@@ -37,7 +47,7 @@ SECOES: list[str] = [
 
 
 def carregar_dados(caminho: str | Path = DATASET_PADRAO) -> pd.DataFrame:
-    """Carrega a Base Bruta em CSV e valida a presença das colunas esperadas."""
+    """Carrega a Base Bruta em CSV e valida o esquema exato e os tipos das Disciplinas."""
     caminho_arquivo = Path(caminho)
     if not caminho_arquivo.exists():
         raise FileNotFoundError(
@@ -46,10 +56,25 @@ def carregar_dados(caminho: str | Path = DATASET_PADRAO) -> pd.DataFrame:
 
     df = pd.read_csv(caminho_arquivo)
     ausentes = [col for col in COLUNAS_ESPERADAS if col not in df.columns]
-    if ausentes:
+    extras = [col for col in df.columns if col not in COLUNAS_ESPERADAS]
+    if ausentes or extras:
+        detalhes = []
+        if ausentes:
+            detalhes.append(f"ausentes: {', '.join(ausentes)}")
+        if extras:
+            detalhes.append(f"inesperadas: {', '.join(extras)}")
         raise ValueError(
-            f"Colunas esperadas ausentes na Base Bruta: {', '.join(ausentes)}"
+            f"Esquema inválido na Base Bruta ({'; '.join(detalhes)})."
         )
+
+    nao_numericas = [
+        col for col in DISCIPLINAS if not pd.api.types.is_numeric_dtype(df[col])
+    ]
+    if nao_numericas:
+        raise ValueError(
+            f"Colunas de Disciplina devem ser numéricas: {', '.join(nao_numericas)}"
+        )
+
     return df
 
 
@@ -139,8 +164,8 @@ def renderizar_pagina_inicial(
     st.divider()
     st.info(
         "Use a barra lateral à esquerda para navegar entre as seis seções e combinar os cinco "
-        "Filtros Categóricos. Todos os indicadores, gráficos e conclusões serão atualizados "
-        "automaticamente conforme a Amostra Filtrada."
+        "Filtros Categóricos. Todo o Painel Estatístico, os gráficos, a Comparação de Grupos e "
+        "as Conclusões Dinâmicas serão atualizados automaticamente conforme a Amostra Filtrada."
     )
 
     col1, col2, col3 = st.columns(3)
@@ -298,12 +323,11 @@ def renderizar_estatistica_descritiva(df_filtrado: pd.DataFrame) -> None:
     """Renderiza a seção Estatística descritiva com seletor de Disciplina, cartões e tabela."""
     st.header("Estatística descritiva")
 
-    rotulo_para_coluna = {rotulo: coluna for coluna, rotulo in DISCIPLINAS.items()}
     disciplina_rotulo = st.selectbox(
-        "Selecione a Disciplina para os indicadores em destaque:",
-        options=list(rotulo_para_coluna.keys()),
+        "Selecione a Disciplina para destaque do Painel Estatístico:",
+        options=list(ROTULO_PARA_DISCIPLINA.keys()),
     )
-    coluna_selecionada = rotulo_para_coluna[disciplina_rotulo]
+    coluna_selecionada = ROTULO_PARA_DISCIPLINA[disciplina_rotulo]
     stats = calcular_estatisticas(df_filtrado[coluna_selecionada])
 
     if len(df_filtrado) == 1:
@@ -312,7 +336,7 @@ def renderizar_estatistica_descritiva(df_filtrado: pd.DataFrame) -> None:
             "amostral exigem pelo menos 2 observações e são exibidos como N/A."
         )
 
-    st.subheader(f"Indicadores de {disciplina_rotulo}")
+    st.subheader(f"Painel Estatístico em destaque — {disciplina_rotulo}")
     col1, col2, col3, col4, col5 = st.columns(5)
     col1.metric("Média", _formatar_numero(stats["Média"]))
     col2.metric("Mediana", _formatar_numero(stats["Mediana"]))
@@ -328,10 +352,6 @@ def renderizar_estatistica_descritiva(df_filtrado: pd.DataFrame) -> None:
     )
 
 
-def _rotulo_para_coluna_disciplina() -> dict[str, str]:
-    return {rotulo: coluna for coluna, rotulo in DISCIPLINAS.items()}
-
-
 def construir_grafico_barras_medias(df: pd.DataFrame) -> plt.Figure:
     """Constrói gráfico de barras comparando as médias das três Disciplinas."""
     medias = df[list(DISCIPLINAS.keys())].mean()
@@ -339,8 +359,7 @@ def construir_grafico_barras_medias(df: pd.DataFrame) -> plt.Figure:
     valores = medias.values
 
     fig, ax = plt.subplots(figsize=(7, 4))
-    cores = ["#2563EB", "#0D9488", "#D97706"]
-    barras = ax.bar(rotulos, valores, color=cores, width=0.55)
+    barras = ax.bar(rotulos, valores, color=CORES_DISCIPLINAS, width=0.55)
     ax.set_title("Média das notas por Disciplina")
     ax.set_ylabel("Nota média")
     ax.set_ylim(0, 105)
@@ -498,8 +517,7 @@ def _exibir_figura(fig: plt.Figure) -> None:
 def construir_graficos(df_filtrado: pd.DataFrame) -> None:
     """Renderiza a seção Visualização gráfica completa sobre a Amostra Filtrada."""
     st.header("Visualização gráfica")
-    rotulo_para_coluna = _rotulo_para_coluna_disciplina()
-    rotulos_disciplinas = list(rotulo_para_coluna.keys())
+    rotulos_disciplinas = list(ROTULO_PARA_DISCIPLINA.keys())
 
     st.subheader("1. Média das notas por Disciplina")
     _exibir_figura(construir_grafico_barras_medias(df_filtrado))
@@ -518,7 +536,7 @@ def construir_graficos(df_filtrado: pd.DataFrame) -> None:
         max_value=40,
         value=15,
     )
-    col_dist = rotulo_para_coluna[disciplina_dist]
+    col_dist = ROTULO_PARA_DISCIPLINA[disciplina_dist]
 
     col_g1, col_g2 = st.columns(2)
     with col_g1:
@@ -547,19 +565,22 @@ def construir_graficos(df_filtrado: pd.DataFrame) -> None:
     _exibir_figura(
         construir_grafico_dispersao(
             df_filtrado,
-            rotulo_para_coluna[disc_x],
-            rotulo_para_coluna[disc_y],
+            ROTULO_PARA_DISCIPLINA[disc_x],
+            ROTULO_PARA_DISCIPLINA[disc_y],
         )
     )
 
     matriz_corr = calcular_matriz_correlacao(df_filtrado)
+    matriz_corr_exibicao = matriz_corr.map(
+        lambda valor: "N/A" if pd.isna(valor) else f"{valor:.4f}"
+    )
     st.subheader("Matriz de correlação de Pearson")
-    st.dataframe(matriz_corr.round(4), use_container_width=True)
+    st.dataframe(matriz_corr_exibicao, use_container_width=True)
 
     if len(df_filtrado) < 2 or matriz_corr.isna().all().all():
         st.warning(
             "É necessário haver pelo menos 2 registros com variação nas notas na Amostra Filtrada "
-            "para gerar o mapa de correlação."
+            "para calcular a correlação e gerar o mapa de correlação (valores exibidos como N/A)."
         )
     else:
         _exibir_figura(construir_mapa_correlacao(matriz_corr))
@@ -585,10 +606,9 @@ def construir_grafico_barras_agrupadas(
     disciplinas = list(DISCIPLINAS.values())
     x = np.arange(len(grupos))
     largura = 0.25
-    cores = ["#2563EB", "#0D9488", "#D97706"]
 
     fig, ax = plt.subplots(figsize=(max(7, len(grupos) * 1.4), 4.5))
-    for indice, (disciplina, cor) in enumerate(zip(disciplinas, cores)):
+    for indice, (disciplina, cor) in enumerate(zip(disciplinas, CORES_DISCIPLINAS)):
         deslocamento = (indice - 1) * largura
         ax.bar(
             x + deslocamento,
@@ -683,15 +703,42 @@ def renderizar_comparacao_grupos(df_filtrado: pd.DataFrame) -> None:
 
     with aba_dinamica:
         st.subheader("Comparação interativa por Variável Categórica")
-        rotulo_para_coluna = {
-            rotulo: coluna for coluna, rotulo in VARIAVEIS_CATEGORICAS.items()
-        }
         escolha = st.selectbox(
             "Escolha a Variável Categórica de agrupamento:",
-            options=list(rotulo_para_coluna.keys()),
+            options=list(ROTULO_PARA_CATEGORICA.keys()),
             key="comparacao_variavel_categorica",
         )
-        _renderizar_bloco_comparacao(df_filtrado, rotulo_para_coluna[escolha])
+        _renderizar_bloco_comparacao(df_filtrado, ROTULO_PARA_CATEGORICA[escolha])
+
+
+def _descrever_correlacao(d1: str, d2: str, r: float) -> tuple[str, str]:
+    """Retorna (interpretacao, implicacao) coerentes com o sinal e magnitude de r."""
+    if r >= 0.7:
+        return (
+            f"O coeficiente r = {r:.2f} indica uma associação linear forte e positiva: "
+            f"estudantes com notas mais altas em {d1} tendem a apresentar notas mais altas em {d2}.",
+            f"Ações pedagógicas integradas envolvendo {d1} e {d2} podem beneficiar "
+            "habilidades compartilhadas de compreensão e expressão.",
+        )
+    if r > 0:
+        return (
+            f"O coeficiente r = {r:.2f} indica uma associação linear positiva moderada/fraca: "
+            f"notas mais altas em {d1} tendem a acompanhar notas mais altas em {d2}.",
+            f"Vale acompanhar {d1} e {d2} em conjunto, observando também outros fatores de desempenho.",
+        )
+    if r == 0:
+        return (
+            f"O coeficiente r = {r:.2f} indica ausência de associação linear entre {d1} e {d2} "
+            "na Amostra Filtrada atual.",
+            f"Intervenções em {d1} e {d2} devem ser planejadas de forma independente para este subgrupo.",
+        )
+    intensidade = "forte e negativa" if r <= -0.7 else "negativa"
+    return (
+        f"O coeficiente r = {r:.2f} indica uma associação linear {intensidade} na Amostra Filtrada: "
+        f"notas mais altas em {d1} tendem a vir acompanhadas de notas mais baixas em {d2}.",
+        f"Investigue por que este subgrupo apresenta desempenho inverso entre {d1} e {d2} antes de "
+        "desenhar intervenções conjuntas.",
+    )
 
 
 def construir_conclusoes(df: pd.DataFrame) -> list[dict[str, str]]:
@@ -727,15 +774,12 @@ def construir_conclusoes(df: pd.DataFrame) -> list[dict[str, str]]:
         ),
     }
 
+    rotulo_prep = VARIAVEIS_CATEGORICAS["test preparation course"]
     comp_prep = calcular_comparacao_grupos(df, "test preparation course")
-    grupos_prep = set(comp_prep["Participação em curso preparatório"])
+    grupos_prep = set(comp_prep[rotulo_prep])
     if {"completed", "none"} <= grupos_prep:
-        linha_comp = comp_prep[
-            comp_prep["Participação em curso preparatório"] == "completed"
-        ].iloc[0]
-        linha_none = comp_prep[
-            comp_prep["Participação em curso preparatório"] == "none"
-        ].iloc[0]
+        linha_comp = comp_prep[comp_prep[rotulo_prep] == "completed"].iloc[0]
+        linha_none = comp_prep[comp_prep[rotulo_prep] == "none"].iloc[0]
         diffs = {
             disc: float(linha_comp[disc] - linha_none[disc])
             for disc in DISCIPLINAS.values()
@@ -744,20 +788,45 @@ def construir_conclusoes(df: pd.DataFrame) -> list[dict[str, str]]:
             f"{disc}: {linha_comp[disc]:.2f} vs {linha_none[disc]:.2f} ({diffs[disc]:+.2f})"
             for disc in DISCIPLINAS.values()
         )
+        positivas = [disc for disc, d in diffs.items() if d > 0]
+        negativas = [disc for disc, d in diffs.items() if d < 0]
+
+        if len(positivas) == len(diffs):
+            interp_prep = (
+                "Na Amostra Filtrada atual, estudantes que concluíram o curso preparatório "
+                "apresentam médias superiores em todas as três Disciplinas."
+            )
+            implic_prep = (
+                "Ampliar o acesso e o incentivo à conclusão do curso preparatório surge como "
+                "uma hipótese promissora para elevar o desempenho geral dos estudantes."
+            )
+        elif len(negativas) == len(diffs):
+            interp_prep = (
+                "Neste subgrupo filtrado, estudantes que não concluíram o curso preparatório "
+                "apresentam médias superiores nas três Disciplinas, invertendo o padrão geral."
+            )
+            implic_prep = (
+                "Avalie o tamanho reduzido deste subgrupo e fatores específicos de perfil antes "
+                "de tomar decisões sobre o curso preparatório neste segmento."
+            )
+        else:
+            interp_prep = (
+                "O contraste entre concluir ou não o curso preparatório varia conforme a "
+                "Disciplina nesta Amostra Filtrada (resultado misto entre as três áreas)."
+            )
+            implic_prep = (
+                "Examine separadamente em quais Disciplinas o curso preparatório se associa "
+                "a médias mais altas para direcionar ajustes no conteúdo preparatório."
+            )
+
         conclusao_2 = {
             "titulo": "2. Desempenho por participação no curso preparatório",
             "resultado": (
                 f"Estudantes que concluíram o curso preparatório (n={int(linha_comp['Estudantes'])}) "
                 f"versus os que não concluíram (n={int(linha_none['Estudantes'])}): {resumo_diffs}."
             ),
-            "interpretacao": (
-                "Há uma associação descritiva consistente entre concluir o curso preparatório "
-                "e apresentar médias diferentes (em geral maiores na Base Bruta) nas três Disciplinas."
-            ),
-            "implicacao": (
-                "Ampliar o acesso e o incentivo à conclusão do curso preparatório surge como "
-                "uma hipótese promissora para elevar o desempenho geral dos estudantes."
-            ),
+            "interpretacao": interp_prep,
+            "implicacao": implic_prep,
             "limitacao": (
                 "Como a base é observacional (sem sorteio aleatório), não é possível afirmar "
                 "causalidade: fatores de confusão como motivação prévia, apoio familiar ou "
@@ -766,7 +835,7 @@ def construir_conclusoes(df: pd.DataFrame) -> list[dict[str, str]]:
         }
     else:
         grupo_presente = comp_prep.iloc[0]
-        nome_grupo = grupo_presente["Participação em curso preparatório"]
+        nome_grupo = grupo_presente[rotulo_prep]
         conclusao_2 = {
             "titulo": "2. Desempenho por participação no curso preparatório",
             "resultado": (
@@ -805,23 +874,17 @@ def construir_conclusoes(df: pd.DataFrame) -> list[dict[str, str]]:
         pares_validos.sort(key=lambda item: abs(item[2]), reverse=True)
         d1, d2, r_max = pares_validos[0]
         resumo_pares = ", ".join(f"{a}–{b}: r={r:.2f}" for a, b, r in pares_validos)
+        interp_corr, implic_corr = _descrever_correlacao(d1, d2, r_max)
         conclusao_3 = {
             "titulo": "3. Disciplinas com maior correlação",
             "resultado": (
                 f"O par com maior correlação de Pearson na Amostra Filtrada é **{d1} e {d2}** "
                 f"(r = {r_max:.2f}). Todos os pares: {resumo_pares}."
             ),
-            "interpretacao": (
-                f"O coeficiente r = {r_max:.2f} indica uma associação linear "
-                f"{'forte e positiva' if r_max >= 0.7 else 'positiva' if r_max > 0 else 'negativa'}: "
-                f"estudantes com notas mais altas em {d1} tendem a apresentar notas mais altas em {d2}."
-            ),
-            "implicacao": (
-                f"Ações pedagógicas integradas envolvendo {d1} e {d2} podem beneficiar "
-                "habilidades compartilhadas de compreensão e expressão."
-            ),
+            "interpretacao": interp_corr,
+            "implicacao": implic_corr,
             "limitacao": (
-                "Correlação elevada mede apenas associação linear e não demonstra causalidade "
+                "Correlação mede apenas associação linear e não demonstra causalidade "
                 "entre as Disciplinas; além disso, o coeficiente pode variar em subgrupos "
                 "menores ou muito homogêneos."
             ),

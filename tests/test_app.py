@@ -21,14 +21,26 @@ EXPECTED_COLUMNS = [
 ]
 
 
-def test_carregar_dados_valida_esquema_base_bruta():
+def test_carregar_dados_valida_esquema_base_bruta(tmp_path):
     df = app_module.carregar_dados(DATASET_PATH)
 
     assert df.shape == (1000, 8)
     assert list(df.columns) == EXPECTED_COLUMNS
 
+    csv_extra = tmp_path / "extra.csv"
+    df.head(3).assign(coluna_extra=1).to_csv(csv_extra, index=False)
+    with pytest.raises(ValueError, match="inesperadas"):
+        app_module.carregar_dados(csv_extra)
 
-def test_aplicar_filtros_combina_criterios_e_trata_amostra_vazia():
+    csv_nao_num = tmp_path / "nao_numerico.csv"
+    df_ruim = df.head(3).copy()
+    df_ruim["math score"] = ["a", "b", "c"]
+    df_ruim.to_csv(csv_nao_num, index=False)
+    with pytest.raises(ValueError, match="numéricas"):
+        app_module.carregar_dados(csv_nao_num)
+
+
+def test_aplicar_filtros_combina_filtros_categoricos_e_trata_amostra_vazia():
     df = app_module.carregar_dados(DATASET_PATH)
 
     apenas_feminino = app_module.aplicar_filtros(df, {"gender": ["female"]})
@@ -289,6 +301,64 @@ def test_secoes_comparacao_grupos_e_conclusoes_no_apptest():
     at.sidebar.radio[0].set_value("Conclusões").run()
     assert not at.exception
     assert len(at.subheader) >= 3
+
+
+def test_conclusoes_dinamicas_coerentes_em_correlacao_negativa_e_inversao_curso():
+    df_invertido = pd.DataFrame(
+        {
+            "gender": ["female", "male", "female", "male"],
+            "race/ethnicity": ["group A"] * 4,
+            "parental level of education": ["high school"] * 4,
+            "lunch": ["standard"] * 4,
+            "test preparation course": ["completed", "completed", "none", "none"],
+            "math score": [40, 50, 80, 90],
+            "reading score": [90, 80, 50, 40],
+            "writing score": [45, 55, 85, 95],
+        }
+    )
+
+    conclusoes = app_module.construir_conclusoes(df_invertido)
+    # Em reading score completed > none, em math/writing completed < none -> resultado misto
+    assert "misto" in conclusoes[1]["interpretacao"].lower()
+    # Correlação perfeita negativa entre math e reading (r = -1.00)
+    assert "negativa" in conclusoes[2]["interpretacao"].lower()
+    assert "notas mais baixas" in conclusoes[2]["interpretacao"].lower()
+
+
+def test_apptest_filtros_isolados_combinados_amostra_vazia_e_unitaria_na():
+    at = AppTest.from_file(APP_PATH, default_timeout=20)
+    at.run()
+
+    # Filtro isolado em Exploração dos dados
+    at.sidebar.radio[0].set_value("Exploração dos dados").run()
+    at.sidebar.multiselect[0].set_value(["female"]).run()
+    assert not at.exception
+    assert at.metric[0].value == "518"
+
+    # Filtros combinados (gender + lunch + test preparation course)
+    at.sidebar.multiselect[3].set_value(["standard"]).run()
+    at.sidebar.multiselect[4].set_value(["completed"]).run()
+    assert not at.exception
+    n_combinado = int(at.metric[0].value)
+    assert 0 < n_combinado < 518
+
+    # Amostra vazia em seção que não é a Página inicial
+    at.sidebar.multiselect[0].set_value([]).run()
+    assert not at.exception
+    assert len(at.warning) >= 1
+
+    # Resetar e filtrar para um subgrupo real com 1 registro -> correlação exibe N/A
+    at.sidebar.button[0].click().run()
+    at.sidebar.radio[0].set_value("Visualização gráfica").run()
+    at.sidebar.multiselect[0].set_value(["male"]).run()
+    at.sidebar.multiselect[1].set_value(["group A"]).run()
+    at.sidebar.multiselect[2].set_value(["master's degree"]).run()
+    at.sidebar.multiselect[3].set_value(["free/reduced"]).run()
+    at.sidebar.multiselect[4].set_value(["none"]).run()
+    assert not at.exception
+    assert len(at.warning) >= 1
+    assert (at.dataframe[0].value == "N/A").all().all()
+
 
 
 

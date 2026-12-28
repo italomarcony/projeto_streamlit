@@ -61,7 +61,7 @@ PYTHONPATH=. pytest -v
 ## Descrição das funcionalidades
 
 - **Navegação lateral e Filtros Categóricos integrados:** menu lateral (`st.sidebar.radio`) entre as 6 seções, 5 filtros combinados (`st.sidebar.multiselect`) que atualizam dinamicamente a **Amostra Filtrada**, botão **Resetar filtros** (`st.sidebar.button`) e tratamento defensivo para amostra vazia ou unitária.
-- **Página inicial:** título, subtítulo, descrição da base, separador visual, orientações de uso e indicadores gerais.
+- **Página inicial:** título, subtítulo, descrição da base, separador visual, orientações de uso e resumo quantitativo da **Base Bruta** e da **Amostra Filtrada**.
 - **Exploração dos dados:** métricas em colunas (registros, colunas, valores ausentes e duplicados), controle deslizante (*slider*) de linhas exibidas, *checkbox* para tabela completa, diagnóstico por variável e *expander* com categorias únicas.
 - **Estatística descritiva (Painel Estatístico):** seletor de **Disciplina**, cartões de destaque em colunas e tabela comparativa com as 11 medidas (*média, mediana, moda multimodal, mínimo, máximo, amplitude, variância amostral, desvio padrão amostral, Q1, Q2 e Q3*).
 - **Visualização gráfica:** gráfico de barras das médias, histograma com *slider* de intervalos, boxplot individual e boxplots comparativos das três **Disciplinas**, gráfico de dispersão com dois seletores, matriz de correlação de Pearson e mapa de correlação colorido via `imshow()`.

@@ -64,7 +64,7 @@ Este documento reúne o material complementar do estudo dirigido **Desenvolvimen
 - **b) Como combinar condições de filtragem no Pandas?**  
   Usando máscaras booleanas combinadas com o operador `&` (E lógico), por exemplo combinando `df[col].isin(valores)` para cada filtro ativo sobre o mesmo índice.
 - **c) Por que todos os indicadores e gráficos deverão utilizar o DataFrame filtrado?**  
-  Para garantir consistência analítica: quando o usuário seleciona um subgrupo na barra lateral, todas as métricas, gráficos, comparações e conclusões devem refletir exatamente aquela **Amostra Filtrada**, e não misturar números da base completa com recortes parciais.
+  Para garantir consistência analítica: quando o usuário seleciona um subgrupo na barra lateral, todo o **Painel Estatístico**, gráficos, **Comparação de Grupos** e **Conclusões Dinâmicas** devem refletir exatamente aquela **Amostra Filtrada**, sem misturar valores da **Base Bruta** com subconjuntos parciais.
 
 ---
 
@@ -163,14 +163,14 @@ Este documento reúne o material complementar do estudo dirigido **Desenvolvimen
 - **b) Por que uma correlação não demonstra causalidade?**  
   Porque duas variáveis podem variar juntas por influência de fatores externos (variáveis de confusão), causalidade reversa ou coincidência amostral.
 - **c) Quais limitações devem ser consideradas antes de generalizar os resultados?**  
-  Natureza sintética/observacional da base, ausência de variáveis contextuais importantes (frequência, escola, método de ensino), sensibilidade a recortes pequenos e ausência de testes inferenciais.
+  Natureza sintética/observacional da base, ausência de variáveis contextuais importantes (frequência, escola, método de ensino), sensibilidade a **Amostras Filtradas** pequenas e ausência de testes inferenciais.
 
 ### Checklist de validação — Etapa 12
 - [x] O sistema inicia corretamente com `streamlit run app.py`.
 - [x] O arquivo CSV é carregado e validado.
 - [x] Quantidade de registros, variáveis, tipos, valores ausentes e duplicados são exibidos.
-- [x] Os cinco filtros funcionam isoladamente e combinados.
-- [x] Indicadores, gráficos, comparações e conclusões utilizam exclusivamente a **Amostra Filtrada**.
+- [x] Os cinco **Filtros Categóricos** funcionam isoladamente e combinados.
+- [x] **Painel Estatístico**, gráficos, **Comparação de Grupos** e **Conclusões Dinâmicas** utilizam exclusivamente a **Amostra Filtrada**.
 - [x] Histograma ajusta intervalos, dispersão escolhe duas disciplinas e mapa de correlação usa `imshow()`.
 - [x] Amostra vazia e amostra com 1 registro são tratadas sem erros.
 - [x] Navegação em 6 seções clara e organizada.
@@ -194,7 +194,7 @@ Este documento reúne o material complementar do estudo dirigido **Desenvolvimen
 | **0–2 min** | 1. Objetivo e 2. Base de dados | Mostrar a *Página inicial* e *Exploração dos dados*: 1.000 estudantes, 8 colunas (5 qualitativas, 3 quantitativas), 0 nulos e 0 duplicados. |
 | **2–4 min** | 3. Organização do código | Explicar rapidamente a modularização em `app.py` (`carregar_dados`, `aplicar_filtros`, `calcular_estatisticas`, `construir_graficos`, `calcular_comparacao_grupos`, `construir_conclusoes`) e a suíte de testes em `tests/test_app.py`. |
 | **4–6 min** | 4. Demonstração dos filtros | Aplicar 1 filtro, depois 2+ filtros combinados, mostrar o contador da **Amostra Filtrada**, testar amostra vazia (aviso defensivo) e usar *Resetar filtros*. |
-| **6–8 min** | 5. Indicadores estatísticos | Navegar para *Estatística descritiva*: trocar a disciplina no `selectbox`, explicar diferença média vs mediana, desvio padrão amostral (`ddof=1`), Q2 = mediana e tratamento de moda multimodal. |
+| **6–8 min** | 5. Painel Estatístico | Navegar para *Estatística descritiva*: trocar a **Disciplina** no `selectbox`, explicar diferença média vs mediana, desvio padrão amostral (`ddof=1`), Q2 = mediana e tratamento de moda multimodal. |
 | **8–10 min** | 6. Visualização gráfica | Percorrer barras de médias, ajustar o *slider* de bins no histograma, comparar os 3 boxplots (destacando outliers inferiores), testar 2 disciplinas na dispersão e explicar o mapa de correlação (`r = 0.95` entre Leitura e Escrita). |
 | **10–12 min** | 7. Comparação de grupos e 8. Conclusões | Mostrar as abas *Curso preparatório*, *Gênero* e o seletor dinâmico; depois abrir *Conclusões* e aplicar um filtro para provar que as conclusões se recalculam dinamicamente, enfatizando **correlação ≠ causalidade**. |
 | **12–14 min** | 9. Dificuldades e soluções | Destacar cuidados técnicos: `plt.close(fig)` para não vazar memória, tratamento de amostra com 0 ou 1 registro (`N/A` na variância/correlação e proteção no `slider`), e `on_click` no botão *Resetar filtros* com `st.session_state`. |
